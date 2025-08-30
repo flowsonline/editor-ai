@@ -1,0 +1,7 @@
+
+{
+  "name": "flows-studio-voice-fixed",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" }
+}

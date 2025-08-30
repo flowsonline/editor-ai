@@ -1,0 +1,72 @@
+
+<!doctype html><html><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>FLOWS — Templates Gallery</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+.h2{font-weight:800;margin:6px 0 10px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:1200px){.row{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.row{grid-template-columns:repeat(2,1fr)}}
+.card{position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:#0c202c}
+.thumb{width:100%;height:200px;object-fit:cover;background:#0a1a23;display:block}
+.badge,.use{position:absolute;top:10px;padding:7px 12px;border-radius:999px;font-weight:800;background:#0d2634;border:1px solid var(--border);color:var(--text);font-size:13px}
+.badge{left:10px} .use{right:10px;background:linear-gradient(180deg,#9fb2ff,#7c8bff);border-color:#4a69ff;color:#081427;cursor:pointer}
+.meta{padding:10px 12px;font-weight:700;color:#bcd7e6}
+</style></head><body>
+<div class="wrap">
+  <div class="panel" style="padding:14px">
+    <div class="h2">PROMO</div>
+    <div id="promo" class="row"></div>
+    <div class="h2" style="margin-top:18px">FLYERS</div>
+    <div id="flyers" class="row"></div>
+    <div class="h2" style="margin-top:18px">REELS & STORIES</div>
+    <div id="reels" class="row"></div>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const data={
+  promo:[
+    {title:'Blue Modern Promo', ratio:'1/1', prompt:'Create a clean modern sale promo tile, big bold headline, product placeholder, subtle gradient background, brand accent color.'},
+    {title:'Neon Sale', ratio:'1/1', prompt:'Neon sale poster, glowing rounded rectangle, big SALE text in the middle, dreamy glow, dark wall texture.'}
+  ],
+  flyers:[
+    {title:'Business Agency', ratio:'1/1', prompt:'Corporate business flyer with photo circle, services lists, CTA button, brand accent color.'},
+    {title:'Beauty / Wellness', ratio:'1/1', prompt:'Minimal beauty flyer, soft gradients, elegant serif for headline, portrait placeholder, delicate shapes.'}
+  ],
+  reels:[
+    {title:'Sunset Reel', ratio:'9/16', prompt:'Vertical poster featuring sunset beach, large elegant headline, subhead and CTA band, cinematic vibe.'},
+    {title:'Nature Reel', ratio:'9/16', prompt:'Vertical nature scene with mountains and lakes, space for overlay text at bottom, vibrant yet natural colors.'}
+  ]
+};
+
+function card(item, kind){
+  const el=document.createElement('div'); el.className='card'; el.dataset.ratio=item.ratio||'1/1';
+  const badge=document.createElement('div'); badge.className='badge'; badge.textContent=(kind==='reels'?'REEL':'POST'); el.appendChild(badge);
+  const use=document.createElement('div'); use.className='use'; use.textContent='Use'; el.appendChild(use);
+  const ph=document.createElement('div'); ph.className='thumb'; ph.style.display='grid'; ph.style.placeItems='center'; ph.style.color='#8aa9bf'; ph.textContent='Auto-generate'; el.appendChild(ph);
+  const meta=document.createElement('div'); meta.className='meta'; meta.textContent=item.title; el.appendChild(meta);
+
+  const sendToStudio = (url)=>{
+    const payload={type:'flows_template_drop', payload:{url, ratio:item.ratio, title:item.title, blueprint:{defaultText:{head:item.title, sub:'Edit me', cta:'Learn more'}}}};
+    const bc=('BroadcastChannel' in window)?new BroadcastChannel('flows_bus'):null;
+    if(bc) bc.postMessage(payload);
+    try{ const target=window.top?.frames['flows_studio']; if(target && target!==window) target.postMessage(payload, '*'); }catch(_){}
+  };
+
+  use.addEventListener('click', async (e)=>{
+    e.stopPropagation();
+    const brand = localStorage.getItem('flows_brand_color') || '#68a6ff';
+    const r = await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'generate', prompt:`${item.prompt} Use ${brand} as the primary accent color if it improves the design.`, sizeFromAR:item.ratio})});
+    const j = await r.json().catch(()=>({}));
+    if(j?.url) { sendToStudio(j.url); ph.style.backgroundImage=`url(${j.url})`; ph.style.backgroundSize='cover'; }
+  });
+  return el;
+}
+
+['promo','flyers','reels'].forEach(k=>{ const row=$('#'+k); data[k].forEach(it=>row.appendChild(card(it,k))); });
+</script>
+</body></html>
